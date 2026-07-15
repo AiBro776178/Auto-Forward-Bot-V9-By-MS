@@ -182,9 +182,16 @@ async def _send_message(bot: Client, message: Message, dest_id: int, forward_tag
         logger.exception(f"Error copying to {dest_id}: {e}")
 
 
-@Client.on_message(filters.channel & filters.incoming)
+@Client.on_message((filters.channel | filters.group) & filters.incoming)
 async def channel_message_handler(bot: Client, message: Message):
-    """Handle new messages from any channel the bot is admin in."""
+    """Handle new messages from any channel or group the bot is admin/member in.
+
+    Group source note: we key strictly off message.chat.id (the group's own
+    id), exactly like channels. This forwards ANY message posted inside a
+    configured source group regardless of which member sent it — it does
+    NOT filter by sender, and it does NOT treat any individual member as a
+    source. The source is the group chat itself, same semantics as channels.
+    """
     source_id = message.chat.id
 
     # Find all active projects with this source
